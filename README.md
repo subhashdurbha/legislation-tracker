@@ -22,6 +22,32 @@ python tracker.py --demo --topic immigration
 python tracker.py --demo --out report.csv
 ```
 
+## Web dashboard
+
+```bash
+python3 app.py            # opens http://127.0.0.1:8000
+```
+
+A local web UI (standard library only, no extra installs) with two modes:
+
+**Live legislation** (default): no data files needed.
+- Choose **Federal** or any **state** (plus DC and Puerto Rico) and a timeframe: last 7/30/90 days, year to date, or a custom range
+- See what became law, what advanced (changed status), what was newly introduced, and all other activity in that window
+- Filter by topic (matched from bill titles), search by keyword, hide resolutions
+- Expand any bill to see its actions in that period; link out to Congress.gov / OpenStates
+- Export CSV or copy a plain-text summary for briefs and outreach
+
+**Compare snapshots**: the original snapshot diff, for the files in `sample_data/` or two of your own.
+
+### API keys (free)
+
+| Source | Needed for | Without a key |
+| --- | --- | --- |
+| [Congress.gov](https://api.congress.gov/sign-up/) | Federal bills | Works on a shared demo key, limited to ~10 requests/hour |
+| [OpenStates](https://openstates.org/accounts/signup/) | State bills | Required |
+
+Paste keys into the dashboard's **Settings** (gear icon). They're checked, then saved to `.env` in this folder (git-ignored). You can also set `CONGRESS_API_KEY` / `OPENSTATES_API_KEY` as environment variables. API responses are cached in `.cache/` for an hour to stay within rate limits.
+
 ## Using real data
 
 The demo runs entirely on bundled sample data — no API key required. To pull live bills:
@@ -37,7 +63,11 @@ This same pattern works with other legislative APIs, like [OpenStates](https://d
 
 ```
 legislation-tracker/
-├── tracker.py              # main script
+├── tracker.py              # main script (CLI + diff logic)
+├── app.py                  # web dashboard server
+├── live.py                 # Congress.gov + OpenStates fetching and status logic
+├── static/
+│   └── index.html          # dashboard UI
 ├── sample_data/
 │   ├── bills_snapshot_2026-07-01.json
 │   └── bills_snapshot_2026-08-01.json
@@ -48,5 +78,4 @@ legislation-tracker/
 ## Possible extensions
 
 - Email or Slack alerts when a tracked bill's status changes
-- A small web dashboard instead of CLI output
 - Multi-topic tracking with saved user preferences
