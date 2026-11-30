@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legislation Tracker</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #faf9f6;
+    --ink: #1c2230;
+    --ink-2: #4a5263;
+    --ink-3: #7b8292;
+    --line: #e4e1d8;
+    --accent: #1f3a68;
+    --accent-ink: #ffffff;
+    --focus: #3b6fd8;
+
+    --committee-bg: #fdf1d8; --committee-fg: #8a5a00;
+    --floor-bg: #e3edfc;     --floor-fg: #1f4f9c;
+    --passed-bg: #e8e6fb;    --passed-fg: #4b3aa8;
+    --law-bg: #dff3e6;       --law-fg: #1d6b3c;
+    --failed-bg: #fbe3e1;    --failed-fg: #a3261b;
+    --neutral-bg: #eeede8;   --neutral-fg: #555b68;
+    --info-bg: #eef3fb;      --info-fg: #2a4a7c;
+
+    --shadow: 0 1px 2px rgba(20, 24, 35, .04), 0 2px 8px rgba(20, 24, 35, .04);
+    --radius: 12px;
+    --serif: "Iowan Old Style", "Charter", "Georgia", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171d;
+      --surface: #1c2028;
+      --surface-2: #181b22;
+      --ink: #e9eaee;
+      --ink-2: #b3b8c4;
+      --ink-3: #868c9a;
+      --line: #2c313c;
+      --accent: #8fb0ee;
+      --accent-ink: #10131a;
+      --focus: #8fb0ee;
+
+      --committee-bg: #3a2f17; --committee-fg: #f2c46a;
+      --floor-bg: #1c2c47;     --floor-fg: #93b7f5;
+      --passed-bg: #2a2650;    --passed-fg: #b6abff;
+      --law-bg: #173626;       --law-fg: #7fd9a0;
+      --failed-bg: #42201d;    --failed-fg: #f59a90;
+      --neutral-bg: #2a2e37;   --neutral-fg: #b3b8c4;
+      --info-bg: #1b2535;      --info-fg: #a9c3ee;
+      --shadow: none;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  /* Header */
+  header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1.15; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .period { color: var(--ink-2); font-size: 15px; }
+  .period b { color: var(--ink); font-weight: 600; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500;
+    text-decoration: none; box-shadow: var(--shadow);
+  }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn.icon { padding: 8px 10px; }
+
+  /* Mode tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .tab { background: none; border: 0; padding: 10px 14px; cursor: pointer; color: var(--ink-3); font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected=true] { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* Controls */
+  .controls {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); display: grid; gap: 16px; margin-bottom: 20px;
+  }
+  .row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+  .field { display: grid; gap: 6px; min-width: 0; }
+  .field.grow { flex: 1 1 220px; }
+  .flabel { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+  select, input[type=search], input[type=date], input[type=password], input[type=text] {
+    width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); min-height: 38px;
+  }
+  input[type=date] { width: auto; }
+  .arrow { color: var(--ink-3); padding-bottom: 8px; flex: 0 0 auto; }
+  .note-line { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .note-line b { color: var(--ink); }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: inherit; }
+
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+  .seg button { border: 0; background: none; padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--ink-2); min-height: 36px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .level-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .level-row select { width: auto; min-width: 190px; }
+  .dates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips .flabel { margin-right: 4px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; cursor: pointer; text-transform: capitalize; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--ink-3); }
+  .chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip .ct { opacity: .6; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .search-row input[type=search] { flex: 1 1 240px; width: auto; }
+  .check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+
+  .banner { border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+  .banner.info { background: var(--info-bg); color: var(--info-fg); }
+  .banner.error { background: var(--failed-bg); color: var(--failed-fg); }
+  .banner .btn { padding: 4px 10px; font-size: 13px; box-shadow: none; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow); text-align: left; cursor: pointer;
+  }
+  .stat:hover { border-color: var(--ink-3); }
+  .stat[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .stat.static { cursor: default; }
+  .stat.static:hover { border-color: var(--line); }
+  .stat .n { font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .t { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* Sections */
+  h2 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .sec-sub { color: var(--ink-3); font-size: 13px; font-family: var(--sans); font-weight: 400; }
+  section + section { margin-top: 40px; }
+
+  /* Cards */
+  .changes { display: grid; gap: 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 14px;
+    border-left: 4px solid var(--edge, var(--line));
+  }
+  .card.STATUS_CHANGE { --edge: var(--floor-fg); }
+  .card.LAW { --edge: var(--law-fg); }
+  .card.NEW { --edge: var(--committee-fg); }
+  .card.REMOVED_FROM_FEED, .card.ACTIVITY { --edge: var(--line); }
+  .card-top { display: flex; justify-content: space-between; gap: 16px; }
+  .card-top > div { min-width: 0; }
+  .meta { font-size: 13px; color: var(--ink-3); display: flex; gap: 4px 8px; flex-wrap: wrap; align-items: center; }
+  .meta .num { font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+  .meta .sep { opacity: .5; }
+  .tag { text-transform: capitalize; }
+  .topic-tag { font-size: 12px; background: var(--neutral-bg); color: var(--neutral-fg); padding: 1px 8px; border-radius: 999px; text-transform: capitalize; }
+  .card h3 { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 4px 0 2px; line-height: 1.3; overflow-wrap: anywhere; }
+  .sponsor { font-size: 13px; color: var(--ink-2); }
+  .kind { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; align-self: flex-start; white-space: nowrap; }
+  .kind.STATUS_CHANGE { background: var(--floor-bg); color: var(--floor-fg); }
+  .kind.LAW { background: var(--law-bg); color: var(--law-fg); }
+  .kind.NEW { background: var(--committee-bg); color: var(--committee-fg); }
+  .kind.REMOVED_FROM_FEED, .kind.ACTIVITY { background: var(--neutral-bg); color: var(--neutral-fg); }
+
+  .transition { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .transition .to-arrow { color: var(--ink-3); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .pill.old { opacity: .7; text-decoration: line-through; text-decoration-thickness: 1px; }
+  .s-committee { background: var(--committee-bg); color: var(--committee-fg); }
+  .s-floor { background: var(--floor-bg); color: var(--floor-fg); }
+  .s-passed { background: var(--passed-bg); color: var(--passed-fg); }
+  .s-law { background: var(--law-bg); color: var(--law-fg); }
+  .s-failed { background: var(--failed-bg); color: var(--failed-fg); }
+  .s-neutral { background: var(--neutral-bg); color: var(--neutral-fg); }
+
+  .action { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 12px; }
+  .action span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .action .date { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .card-foot { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; align-items: center; }
+  .card-foot a { text-decoration: none; font-weight: 500; }
+  .card-foot a:hover { text-decoration: underline; }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 8px; font-size: 14px; }
+  .timeline li { position: relative; display: flex; gap: 12px; color: var(--ink-2); }
+  .timeline li::before { content: ""; position: absolute; left: -20px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink-3); }
+  .timeline .date { color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 92px; }
+
+  /* Progress track */
+  .track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .step { display: grid; gap: 6px; min-width: 0; }
+  .bar { height: 6px; border-radius: 3px; background: var(--neutral-bg); }
+  .step.done .bar { background: var(--ink-3); }
+  .step.prev .bar { background: var(--ink-3); opacity: .4; }
+  .step.current .bar { background: var(--cur, var(--accent)); }
+  .step.failed .bar { background: var(--failed-fg); }
+  .step span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step.current span, .step.failed span { color: var(--ink); font-weight: 600; }
+
+  .empty { text-align: center; padding: 40px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--ink-2); background: var(--surface); }
+  .empty strong { display: block; font-family: var(--serif); font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+  .empty .btn { margin-top: 14px; }
+  .more { display: flex; justify-content: center; margin-top: 16px; }
+
+  /* Loading skeleton */
+  .skel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 10px; }
+  .skel i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--neutral-bg), var(--surface-2), var(--neutral-bg)); background-size: 200% 100%; animation: sh 1.2s infinite linear; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
+  .loading-msg { text-align: center; color: var(--ink-3); font-size: 14px; margin-bottom: 12px; }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; background: var(--surface-2); cursor: pointer; user-select: none; white-space: nowrap; }
+  th[aria-sort] .sort::after { content: " ↓"; }
+  th[aria-sort=ascending] .sort::after { content: " ↑"; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-weight: 700; white-space: nowrap; }
+  td.date { white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  td .sub { color: var(--ink-3); font-size: 13px; }
+  tr.changed td:first-child { box-shadow: inset 3px 0 0 var(--floor-fg); }
+  .search { max-width: 260px; }
+
+  /* Settings dialog */
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(10, 12, 18, .45); }
+  .dlg { padding: 22px 24px; display: grid; gap: 18px; }
+  .dlg h2 { font-size: 22px; }
+  .dlg p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .key-block { display: grid; gap: 6px; }
+  .key-block .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .key-block .hd b { font-size: 15px; }
+  .key-status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .key-status.on { background: var(--law-bg); color: var(--law-fg); }
+  .key-status.off { background: var(--neutral-bg); color: var(--neutral-fg); }
+  .key-msg { font-size: 13px; min-height: 1em; }
+  .key-msg.bad { color: var(--failed-fg); }
+  .key-msg.good { color: var(--law-fg); }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .fine { font-size: 12px; color: var(--ink-3); }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: .2s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { margin-top: 48px; color: var(--ink-3); font-size: 13px; }
+  footer code { background: var(--surface); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h1 { font-size: 28px; }
+    .arrow { display: none; }
+    .hide-sm { display: none; }
+    .wrap { padding: 20px 16px 48px; }
+    .card { padding: 16px; }
+    .card-top { flex-direction: column-reverse; gap: 8px; }
+    .action { flex-direction: column; gap: 4px; }
+    .level-row select { flex: 1 1 100%; }
+  }
+  @media print {
+    .controls, .actions, footer, .search, .tabs, .card-foot, .more { display: none !important; }
+    body { background: #fff; }
+    .card, .stat, .table-wrap { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Legislation Tracker</div>
+      <h1 id="headline">What changed</h1>
+      <div class="period" id="period">&nbsp;</div>
+    </div>
+    <div class="actions">
+      <button class="btn icon" id="settingsBtn" type="button" title="API keys" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="btn" id="copyBtn" type="button" title="Copy a plain-text summary for briefs or email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy summary
+      </button>
+      <button class="btn primary" id="csvBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabLive" aria-selected="true" aria-controls="livePane">Live legislation</button>
+    <button class="tab" role="tab" id="tabSnap" aria-selected="false" aria-controls="snapPane">Compare snapshots</button>
+  </div>
+
+  <div id="error" class="banner error" hidden></div>
+
+  <!-- ===================== LIVE ===================== -->
+  <div id="livePane" role="tabpanel" aria-labelledby="tabLive">
+    <div class="controls">
+      <div class="row">
+        <div class="field">
+          <span class="flabel">Level</span>
+          <div class="level-row">
+            <div class="seg" role="group" aria-label="Level">
+              <button type="button" id="lvFederal" aria-pressed="true">Federal</button>
+              <button type="button" id="lvState" aria-pressed="false">State</button>
+            </div>
+            <select id="stateSel" aria-label="State" hidden></select>
+          </div>
+        </div>
+        <div class="field">
+          <span class="flabel">Timeframe</span>
+          <div class="chips" id="rangeChips" role="group" aria-label="Timeframe"></div>
+        </div>
+        <div class="field" id="customDates" hidden>
+          <span class="flabel">Custom range</span>
+          <div class="dates">
+            <input type="date" id="fromDate" aria-label="From date">
+            <span class="arrow" style="padding:0">→</span>
+            <input type="date" id="toDate" aria-label="To date">
+          </div>
+        </div>
+      </div>
+      <div class="chips" id="liveTopics" role="group" aria-label="Filter by topic"></div>
+      <form class="search-row" id="kwForm">
+        <input type="search" id="kw" placeholder="Search by keyword, e.g. “insulin” or “rent”" aria-label="Keyword">
+        <button class="btn" type="submit">Search</button>
+        <label class="check"><input type="checkbox" id="hideRes" checked> Hide resolutions</label>
+      </form>
+    </div>
+
+    <div id="liveNotes"></div>
+    <div class="stats" id="liveStats"></div>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="liveTitle">Activity</h2>
+        <span class="sec-sub">Most recent action first</span>
+      </div>
+      <div id="liveLoading" hidden></div>
+      <div class="changes" id="liveList"></div>
+      <div class="more" id="liveMore" hidden><button class="btn" type="button" id="moreBtn">Show more</button></div>
+    </section>
+
+    <footer>
+      Federal data from <a href="https://api.congress.gov/" target="_blank" rel="noopener">Congress.gov</a>, state data from
+      <a href="https://openstates.org/" target="_blank" rel="noopener">OpenStates</a>. Responses are cached for an hour.
+      Topics are matched from bill titles, so a few bills may be missed or mis-tagged.
+    </footer>
+  </div>
+
+  <!-- ===================== SNAPSHOTS ===================== -->
+  <div id="snapPane" role="tabpanel" aria-labelledby="tabSnap" hidden>
+    <div class="controls">
+      <div class="row">
+        <div class="field grow">
+          <label class="flabel" for="oldSel">Earlier snapshot</label>
+          <select id="oldSel"></select>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="field grow">
+          <label class="flabel" for="newSel">Later snapshot</label>
+          <select id="newSel"></select>
+        </div>
+        <button class="btn" type="button" id="uploadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Compare your own files
+        </button>
+        <input type="file" id="fileInput" accept=".json,application/json" multiple class="sr-only" tabindex="-1">
+      </div>
+      <div class="note-line" id="uploadNote" hidden></div>
+      <div class="chips" id="snapTopics" role="group" aria-label="Filter by topic"></div>
+    </div>
+
+    <div class="stats" id="snapStats"></div>
+
+    <section>
+      <div class="sec-head">
+        <h2 id="snapChangesTitle">Changes</h2>
+        <span class="sec-sub">Most recent action first</span>
+      </div>
+      <div class="changes" id="snapChanges"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2>All tracked bills</h2>
+          <span class="sec-sub" id="billsSub"></span>
+        </div>
+        <input type="search" class="search" id="snapSearch" placeholder="Search bills, sponsors, actions…" aria-label="Search bills">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="number"><span class="sort">Bill</span></th>
+              <th data-key="title"><span class="sort">Title</span></th>
+              <th data-key="topic" class="hide-sm"><span class="sort">Topic</span></th>
+              <th data-key="status"><span class="sort">Status</span></th>
+              <th data-key="latest_action_date" aria-sort="descending"><span class="sort">Last action</span></th>
+            </tr>
+          </thead>
+          <tbody id="billRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Snapshots are read from <code>sample_data/</code>. Drop new snapshot files there and refresh, or use “Compare your own files”.
+    </footer>
+  </div>
+</div>
+
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+  <form class="dlg" id="settingsForm" method="dialog">
+    <div>
+      <h2 id="settingsTitle">Data source keys</h2>
+      <p>Both keys are free and take about a minute to get. They’re saved only on this computer, in the project’s <code>.env</code> file.</p>
+    </div>
+    <div class="key-block">
+      <div class="hd"><b>Congress.gov — federal bills</b><span class="key-status" id="ckStatus"></span></div>
+      <input type="password" id="ckInput" autocomplete="off" spellcheck="false" placeholder="Paste your Congress.gov API key">
+      <span class="fine">Optional, but without one you share a demo key limited to ~10 requests an hour.
+        <a href="https://api.congress.gov/sign-up/" target="_blank" rel="noopener">Get a key ↗</a></span>
+      <span class="key-msg" id="ckMsg"></span>
+    </div>
+    <div class="key-block">
+      <div class="hd"><b>OpenStates — state bills</b><span class="key-status" id="okStatus"></span></div>
+      <input type="password" id="okInput" autocomplete="off" spellcheck="false" placeholder="Paste your OpenStates API key">
+      <span class="fine">Required for state legislation.
+        <a href="https://openstates.org/accounts/signup/" target="_blank" rel="noopener">Sign up ↗</a>, then copy the key from your
+        <a href="https://openstates.org/accounts/profile/" target="_blank" rel="noopener">profile page</a>.</span>
+      <span class="key-msg" id="okMsg"></span>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="settingsClose">Close</button>
+      <button class="btn primary" type="button" id="settingsSave">Save keys</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem("lt:" + k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem("lt:" + k, JSON.stringify(v)); } catch {} },
+  };
+
+  // ======================================================== shared helpers
+  const STAGES = ["Introduced", "Committee", "Floor vote", "Passed chamber", "Law"];
+  function statusInfo(status) {
+    const s = (status || "").toLowerCase();
+    if (!s) return { cls: "s-neutral", stage: -1 };
+    if (s.includes("became law") || s.includes("enacted") || s.includes("signed")) return { cls: "s-law", stage: 4 };
+    if (s.includes("fail") || s.includes("veto") || s.includes("dead") || s.includes("withdrawn")) return { cls: "s-failed", stage: -2 };
+    if (s.includes("sent to") || s.includes("both chambers")) return { cls: "s-passed", stage: 3 };
+    if (s.includes("passed") || s.includes("resolving")) return { cls: "s-passed", stage: 3 };
+    if (s.includes("floor") || s.includes("calendar") || s.includes("reported")) return { cls: "s-floor", stage: 2 };
+    if (s.includes("committee")) return { cls: "s-committee", stage: 1 };
+    if (s.includes("introduc")) return { cls: "s-neutral", stage: 0 };
+    return { cls: "s-neutral", stage: -1 };
+  }
+  const pill = (status, extra = "") => `<span class="pill ${statusInfo(status).cls} ${extra}">${esc(status)}</span>`;
+
+  function track(oldStatus, newStatus) {
+    const cur = statusInfo(newStatus);
+    const prev = statusInfo(oldStatus);
+    if (cur.stage === -1) return "";
+    const failed = cur.stage === -2;
+    const reached = failed ? Math.max(prev.stage, 1) : cur.stage;
+    const curColor = `var(--${cur.cls.slice(2)}-fg)`;
+    return `<div class="track" aria-label="Progress: ${esc(newStatus)}">` + STAGES.map((label, i) => {
+      let cls = "";
+      if (failed && i === reached) cls = "failed";
+      else if (!failed && i === reached) cls = "current";
+      else if (i < reached) cls = (prev.stage >= 0 && i <= prev.stage) ? "prev" : "done";
+      const lbl = failed && i === reached ? `Stopped at ${label.toLowerCase()}` : label;
+      return `<div class="step ${cls}" style="--cur:${curColor}"><div class="bar"></div><span>${esc(lbl)}</span></div>`;
+    }).join("") + `</div>`;
+  }
+
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const fmtDate = (d) => {
+    if (!d) return "—";
+    const dt = new Date(d.slice(0, 10) + "T00:00:00");
+    return isNaN(dt) ? d : dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  };
+  const snapLabel = (name) => {
+    const m = /(\d{4}-\d{2}-\d{2})/.exec(name || "");
+    return m ? fmtDate(m[1]) : name;
+  };
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  function showError(msg) {
+    $("error").textContent = msg || "";
+    $("error").hidden = !msg;
+  }
+  function download(name, text, type = "text/csv") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const csvCell = (v) => {
+    const s = Array.isArray(v) ? v.join("; ") : String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  let meta = { states: {}, topics: [], congress_key_set: false, openstates_key_set: false };
+  let mode = store.get("mode") === "snap" ? "snap" : "live";
+
+  // ======================================================== LIVE MODE
+  const RANGES = [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["ytd", "Year to date"], ["custom", "Custom"]];
+  const saved = store.get("live") || {};
+  const L = {
+    level: saved.level === "state" ? "state" : "federal",
+    state: saved.state || "NJ",
+    range: RANGES.some((r) => r[0] === saved.range) ? saved.range : "30d",
+    from: saved.from || null, to: saved.to || null,
+    topic: saved.topic || null,
+    hideRes: saved.hideRes !== false,
+    keyword: "",
+    kind: null,
+    data: null,
+    shown: 30,
+    req: 0,
+    history: {},   // bill id -> {loading, data, error, open}
+  };
+  const persist = () => store.set("live", { level: L.level, state: L.state, range: L.range, from: L.from, to: L.to, topic: L.topic, hideRes: L.hideRes });
+
+  function windowDates() {
+    const today = new Date();
+    const end = iso(today);
+    if (L.range === "custom") return { start: L.from || iso(new Date(Date.now() - 30 * 864e5)), end: L.to || end };
+    if (L.range === "ytd") return { start: `${today.getFullYear()}-01-01`, end };
+    const days = { "7d": 7, "30d": 30, "90d": 90 }[L.range];
+    return { start: iso(new Date(Date.now() - days * 864e5)), end };
+  }
+
+  function renderLiveControls() {
+    $("lvFederal").setAttribute("aria-pressed", L.level === "federal");
+    $("lvState").setAttribute("aria-pressed", L.level === "state");
+    $("stateSel").hidden = L.level !== "state";
+    $("stateSel").value = L.state;
+    $("rangeChips").innerHTML = RANGES.map(([k, label]) =>
+      `<button type="button" class="chip" style="text-transform:none" data-range="${k}" aria-pressed="${L.range === k}">${label}</button>`).join("");
+    $("customDates").hidden = L.range !== "custom";
+    const w = windowDates();
+    $("fromDate").value = w.start; $("toDate").value = w.end;
+    $("fromDate").max = $("toDate").max = iso(new Date());
+    $("hideRes").checked = L.hideRes;
+  }
+
+  function placeName() {
+    return L.level === "federal" ? "Federal" : (meta.states[L.state] || L.state);
+  }
+
+  function visibleBills() {
+    if (!L.data) return [];
+    return L.data.bills.filter((b) =>
+      (!L.hideRes || !b.is_resolution) && (!L.topic || b.topics.includes(L.topic)));
+  }
+  const kindOf = (b) => b.change_type === "STATUS_CHANGE" && b.status === "Became Law" ? "LAW" : b.change_type;
+  const matchKind = (b) => !L.kind || (L.kind === "LAW" ? b.status === "Became Law" && b.change_type !== "ACTIVITY" : b.change_type === L.kind);
+
+  async function loadLive() {
+    const id = ++L.req;
+    persist();
+    renderLiveControls();
+    showError("");
+    const w = windowDates();
+    $("headline").textContent = `${placeName()} legislation`;
+    $("period").innerHTML = `Activity from <b>${esc(fmtDate(w.start))}</b> to <b>${esc(fmtDate(w.end))}</b>`;
+    $("liveNotes").innerHTML = "";
+    L.history = {};
+    L.shown = 30;
+
+    if (L.level === "state" && !meta.openstates_key_set) {
+      L.data = null;
+      $("liveStats").innerHTML = "";
+      $("liveLoading").hidden = true;
+      $("liveMore").hidden = true;
+      $("liveTitle").textContent = "Activity";
+      $("liveList").innerHTML = `<div class="empty"><strong>Connect state data</strong>
+        State bills come from OpenStates, which needs a free API key (about a minute to get).<br>
+        <button class="btn primary" type="button" data-open-settings>Add OpenStates key</button></div>`;
+      return;
+    }
+
+    $("liveLoading").hidden = false;
+    $("liveLoading").innerHTML = `<div class="loading-msg">Fetching ${esc(placeName())} bills from ${L.level === "federal" ? "Congress.gov" : "OpenStates"}…</div>` +
+      `<div class="changes">${Array.from({ length: 3 }, () => `<div class="skel"><i style="width:30%"></i><i style="width:70%;height:16px"></i><i style="width:45%"></i></div>`).join("")}</div>`;
+    $("liveList").innerHTML = "";
+    $("liveMore").hidden = true;
+
+    const q = new URLSearchParams({ level: L.level, from: w.start, to: w.end });
+    if (L.level === "state") q.set("state", L.state);
+    if (L.keyword) q.set("q", L.keyword);
+    try {
+      const r = await fetch("/api/live?" + q);
+      const data = await r.json();
+      if (id !== L.req) return; // a newer request superseded this one
+      if (!r.ok) throw Object.assign(new Error(data.error || "Request failed"), { status: r.status });
+      L.data = data;
+      renderLive();
+    } catch (err) {
+      if (id !== L.req) return;
+      L.data = null;
+      $("liveStats").innerHTML = "";
+      const needsKey = err.status === 401 || err.status === 429;
+      $("liveList").innerHTML = `<div class="empty"><strong>Couldn’t load bills</strong>${esc(err.message)}
+        ${needsKey ? `<br><button class="btn primary" type="button" data-open-settings>Open settings</button>` : ""}</div>`;
+    } finally {
+      if (id === L.req) $("liveLoading").hidden = true;
+    }
+  }
+
+  function renderLive() {
+    const d = L.data;
+    if (!d) return;
+    const notes = [...d.notes];
+    $("liveNotes").innerHTML = notes.map((n) => `<div class="banner info"><span>${esc(n)}</span>${
+      d.using_demo_key && n.includes("demo key") ? `<button class="btn" type="button" data-open-settings>Add key</button>` : ""}</div>`).join("");
+
+    const base = visibleBills();
+    const c = {
+      law: base.filter((b) => b.status === "Became Law" && b.change_type !== "ACTIVITY").length,
+      adv: base.filter((b) => b.change_type === "STATUS_CHANGE").length,
+      neu: base.filter((b) => b.change_type === "NEW").length,
+    };
+    const stat = (kind, n, label, color) =>
+      `<button type="button" class="stat" data-lkind="${kind}" aria-pressed="${L.kind === kind}">
+         <div class="n">${n.toLocaleString()}</div><div class="t"><span class="dot" style="background:${color}"></span>${label}</div></button>`;
+    $("liveStats").innerHTML =
+      stat("LAW", c.law, "Became law", "var(--law-fg)") +
+      stat("STATUS_CHANGE", c.adv, "Advanced", "var(--floor-fg)") +
+      stat("NEW", c.neu, "Newly introduced", "var(--committee-fg)") +
+      `<button type="button" class="stat" data-lkind="" aria-pressed="${!L.kind}"><div class="n">${base.length.toLocaleString()}</div><div class="t">Bills with activity</div></button>`;
+
+    // Topic chips with counts (before topic filter)
+    const pre = d.bills.filter((b) => !L.hideRes || !b.is_resolution);
+    const counts = Object.fromEntries(d.topics.map((t) => [t, pre.filter((b) => b.topics.includes(t)).length]));
+    $("liveTopics").innerHTML = `<span class="flabel">Topic</span>` +
+      [null, ...d.topics].map((t) => `<button type="button" class="chip" data-ltopic="${esc(t ?? "")}" aria-pressed="${L.topic === t}">${esc(t ?? "All topics")}<span class="ct">${t ? counts[t] : pre.length}</span></button>`).join("");
+
+    renderLiveList();
+  }
+
+  function renderLiveList() {
+    const list = visibleBills().filter(matchKind);
+    const titles = { LAW: "Became law", STATUS_CHANGE: "Advanced", NEW: "Newly introduced" };
+    $("liveTitle").innerHTML = (L.kind ? titles[L.kind] : "All activity") + ` <span class="sec-sub">(${list.length.toLocaleString()})</span>` +
+      (L.kind ? ` <button class="linkish sec-sub" type="button" data-lkind="">show all</button>` : "");
+
+    if (!list.length) {
+      const why = L.keyword ? ` matching “${esc(L.keyword)}”` : "";
+      $("liveList").innerHTML = `<div class="empty"><strong>No bills here</strong>
+        Nothing${why}${L.topic ? ` tagged ${esc(L.topic)}` : ""} in this timeframe. Try a longer timeframe or another topic.</div>`;
+      $("liveMore").hidden = true;
+      return;
+    }
+    $("liveList").innerHTML = list.slice(0, L.shown).map(liveCard).join("");
+    $("liveMore").hidden = list.length <= L.shown;
+    $("moreBtn").textContent = `Show more (${(list.length - L.shown).toLocaleString()} left)`;
+  }
+
+  function liveCard(b) {
+    const h = L.history[b.id] || {};
+    const hd = h.data || {};
+    const oldStatus = hd.old_status !== undefined ? hd.old_status : b.old_status;
+    const status = hd.status || b.status;
+    const sponsor = hd.sponsor || b.sponsor;
+    let kind = kindOf(b);
+    if (h.data && kind === "ACTIVITY" && oldStatus && oldStatus !== status) kind = status === "Became Law" ? "LAW" : "STATUS_CHANGE";
+    const kindText = { LAW: "Became law", STATUS_CHANGE: "Advanced", NEW: "New", ACTIVITY: "Activity" }[kind];
+
+    let transition;
+    if (kind === "NEW") transition = `<span class="sec-sub">Introduced ${esc(fmtDate(b.introduced_date))} · now</span> ${pill(status)}`;
+    else if (oldStatus && oldStatus !== status) transition = `${pill(oldStatus, "old")}<span class="to-arrow" aria-label="changed to">→</span>${pill(status)}`;
+    else transition = pill(status);
+
+    const actions = b.level === "state" ? b.actions : hd.actions;
+    const nActs = actions ? actions.length : null;
+    let timeline = "";
+    if (h.open) {
+      if (h.loading) timeline = `<div class="sec-sub">Loading action history…</div>`;
+      else if (h.error) timeline = `<div class="sec-sub" style="color:var(--failed-fg)">${esc(h.error)}</div>`;
+      else if (actions) timeline = actions.length
+        ? `<ul class="timeline">${actions.map((a) => `<li><span class="date">${esc(fmtDate(a.date))}</span><span>${esc(a.text)}</span></li>`).join("")}</ul>`
+        : `<div class="sec-sub">No recorded actions in this period.</div>`;
+    }
+    const srcName = b.level === "federal" ? "Congress.gov" : "OpenStates";
+    const topics = (hd.policy_area ? [hd.policy_area] : b.topics).slice(0, 3);
+
+    return `<article class="card ${kind}" data-id="${esc(b.id)}">
+      <div class="card-top">
+        <div>
+          <div class="meta">
+            <span class="num">${esc(b.number)}</span>
+            ${b.chamber ? `<span class="sep">·</span><span>${esc(b.chamber)}</span>` : ""}
+            ${b.session ? `<span class="sep">·</span><span>${esc(b.level === "state" ? `${b.jurisdiction} ${b.session}` : b.session)}</span>` : ""}
+            ${topics.map((t) => `<span class="topic-tag">${esc(t)}</span>`).join("")}
+          </div>
+          <h3>${esc(b.title)}</h3>
+          ${sponsor ? `<div class="sponsor">Sponsored by ${esc(sponsor)}</div>` : ""}
+        </div>
+        <span class="kind ${kind}">${kindText}</span>
+      </div>
+      <div class="transition">${transition}</div>
+      ${track(oldStatus, status)}
+      <div class="action"><span>${esc(b.latest_action)}</span><span class="date">${esc(fmtDate(b.latest_action_date))}</span></div>
+      ${timeline}
+      <div class="card-foot">
+        <button class="linkish" type="button" data-hist="${esc(b.id)}">${h.open ? "Hide" : "Show"} actions in this period${nActs != null ? ` (${nActs})` : ""}</button>
+        ${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">View on ${srcName} ↗</a>` : ""}
+      </div>
+    </article>`;
+  }
+
+  function rerenderCard(id) {
+    const b = L.data && L.data.bills.find((x) => x.id === id);
+    const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    if (b && el) el.outerHTML = liveCard(b);
+  }
+
+  async function toggleHistory(id) {
+    const b = L.data.bills.find((x) => x.id === id);
+    const h = L.history[id] = L.history[id] || {};
+    h.open = !h.open;
+    if (h.open && b.level === "federal" && !h.data && !h.loading) {
+      h.loading = true; h.error = null;
+      rerenderCard(id);
+      const w = L.data.window;
+      const q = new URLSearchParams({ congress: b.congress, type: b.bill_type, number: b.bill_number, from: w.start, to: w.end });
+      try {
+        const r = await fetch("/api/live/history?" + q);
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "Request failed");
+        h.data = data;
+      } catch (err) {
+        h.error = err.message;
+      }
+      h.loading = false;
+    }
+    rerenderCard(id);
+  }
+
+  function liveCsv() {
+    const rows = visibleBills().filter(matchKind);
+    const cols = ["jurisdiction", "number", "title", "change_type", "old_status", "status", "latest_action",
+                  "latest_action_date", "introduced_date", "sponsor", "topics", "url"];
+    const out = [cols.join(",")];
+    for (const b of rows) {
+      const hd = (L.history[b.id] || {}).data || {};
+      const rec = { ...b, sponsor: hd.sponsor || b.sponsor, old_status: hd.old_status ?? b.old_status };
+      out.push(cols.map((c) => csvCell(rec[c])).join(","));
+    }
+    return out.join("\n");
+  }
+
+  function liveSummary() {
+    const w = L.data.window;
+    const rows = visibleBills().filter(matchKind);
+    const head = `${placeName()} legislation${L.topic ? ` — ${L.topic}` : ""}${L.keyword ? ` — “${L.keyword}”` : ""}: ${fmtDate(w.start)} to ${fmtDate(w.end)}`;
+    const group = (label, xs) => xs.length ? [`${label} (${xs.length})`, ...xs.map((b) =>
+      `• ${b.number} — ${b.title}: ${b.old_status && b.old_status !== b.status ? `${b.old_status} → ` : ""}${b.status} (${b.latest_action_date})\n  ${b.latest_action}${b.url ? `\n  ${b.url}` : ""}`), ""] : [];
+    const law = rows.filter((b) => b.status === "Became Law" && b.change_type !== "ACTIVITY");
+    const adv = rows.filter((b) => b.change_type === "STATUS_CHANGE" && !law.includes(b));
+    const neu = rows.filter((b) => b.change_type === "NEW");
+    const act = rows.filter((b) => b.change_type === "ACTIVITY");
+    return [head, "", ...group("Became law", law), ...group("Advanced", adv), ...group("Newly introduced", neu),
+            ...group("Other activity", act.slice(0, 25))].join("\n").trim();
+  }
+
+  // Live events
+  $("lvFederal").addEventListener("click", () => { if (L.level !== "federal") { L.level = "federal"; L.kind = null; loadLive(); } });
+  $("lvState").addEventListener("click", () => { if (L.level !== "state") { L.level = "state"; L.kind = null; loadLive(); } });
+  $("stateSel").addEventListener("change", (e) => { L.state = e.target.value; L.kind = null; loadLive(); });
+  $("fromDate").addEventListener("change", (e) => { L.from = e.target.value; loadLive(); });
+  $("toDate").addEventListener("change", (e) => { L.to = e.target.value; loadLive(); });
+  $("hideRes").addEventListener("change", (e) => { L.hideRes = e.target.checked; persist(); renderLive(); });
+  $("kwForm").addEventListener("submit", (e) => { e.preventDefault(); L.keyword = $("kw").value.trim(); loadLive(); });
+  $("kw").addEventListener("search", () => { if (!$("kw").value && L.keyword) { L.keyword = ""; loadLive(); } });
+  $("moreBtn").addEventListener("click", () => { L.shown += 30; renderLiveList(); });
+
+  // ======================================================== SNAPSHOT MODE
+  const S = {
+    snapshots: [], old: null, new: null, uploaded: null,
+    topic: null, kind: null, report: null, query: "",
+    sort: { key: "latest_action_date", dir: -1 }, loaded: false,
+  };
+
+  async function loadSnapshots() {
+    const r = await fetch("/api/snapshots");
+    const { snapshots } = await r.json();
+    S.snapshots = snapshots;
+    S.old = snapshots[snapshots.length - 2] || snapshots[0] || null;
+    S.new = snapshots[snapshots.length - 1] || null;
+    const opts = snapshots.map((s) => `<option value="${esc(s)}">${esc(snapLabel(s))} — ${esc(s)}</option>`).join("");
+    $("oldSel").innerHTML = opts;
+    $("newSel").innerHTML = opts;
+    if (S.old) $("oldSel").value = S.old;
+    if (S.new) $("newSel").value = S.new;
+  }
+
+  async function refreshSnap() {
+    showError("");
+    try {
+      let r;
+      if (S.uploaded) {
+        r = await fetch("/api/diff", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ old: S.uploaded.old.data, new: S.uploaded.new.data, topic: S.topic }),
+        });
+      } else {
+        if (!S.old || !S.new) { showError("Need at least two snapshot files in sample_data/ to compare. You can still compare your own files."); return; }
+        const q = new URLSearchParams({ old: S.old, new: S.new });
+        if (S.topic) q.set("topic", S.topic);
+        r = await fetch("/api/diff?" + q);
+      }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Request failed");
+      S.report = data;
+      renderSnap();
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  function renderSnap() {
+    const rep = S.report;
+    const oldName = S.uploaded ? S.uploaded.old.name : S.old;
+    const newName = S.uploaded ? S.uploaded.new.name : S.new;
+    $("headline").textContent = "What changed";
+    $("period").innerHTML = `Comparing <b>${esc(snapLabel(oldName))}</b> → <b>${esc(snapLabel(newName))}</b>` +
+      (S.topic ? ` · <span style="text-transform:capitalize">${esc(S.topic)}</span> only` : "");
+    if (!S.uploaded && S.old === S.new) showError("Both snapshots are the same file — pick two different dates to see changes.");
+
+    if (S.topic && !rep.topics.includes(S.topic)) S.topic = null;
+    $("snapTopics").innerHTML = `<span class="flabel">Topic</span>` +
+      [null, ...rep.topics].map((t) => `<button type="button" class="chip" data-stopic="${esc(t ?? "")}" aria-pressed="${S.topic === t}">${esc(t ?? "All topics")}</button>`).join("");
+
+    const c = rep.counts;
+    const stat = (kind, n, label, color) =>
+      `<button type="button" class="stat" data-skind="${kind}" aria-pressed="${S.kind === kind}">
+         <div class="n">${n}</div><div class="t"><span class="dot" style="background:${color}"></span>${label}</div></button>`;
+    $("snapStats").innerHTML =
+      stat("STATUS_CHANGE", c.status_change, "Status changes", "var(--floor-fg)") +
+      stat("NEW", c.added, "New bills", "var(--committee-fg)") +
+      stat("REMOVED_FROM_FEED", c.removed, "Dropped from feed", "var(--ink-3)") +
+      `<div class="stat static"><div class="n">${c.new}</div><div class="t">Bills tracked now <span style="color:var(--ink-3)">(was ${c.old})</span></div></div>`;
+
+    renderSnapChanges();
+    renderSnapTable();
+  }
+
+  function renderSnapChanges() {
+    const all = S.report.changes;
+    const list = S.kind ? all.filter((x) => x.change_type === S.kind) : all;
+    const kindLabel = { STATUS_CHANGE: "Status changes", NEW: "New bills", REMOVED_FROM_FEED: "Dropped from feed" };
+    $("snapChangesTitle").innerHTML = S.kind
+      ? `${kindLabel[S.kind]} <button class="linkish sec-sub" type="button" data-skind="">show all</button>`
+      : `Changes <span class="sec-sub">(${all.length})</span>`;
+
+    if (!list.length) {
+      $("snapChanges").innerHTML = `<div class="empty"><strong>No changes${S.kind ? " of this type" : ""}</strong>
+        Nothing moved between these two snapshots${S.topic ? ` for ${esc(S.topic)}` : ""}.</div>`;
+      return;
+    }
+    const kindText = { STATUS_CHANGE: "Updated", NEW: "New", REMOVED_FROM_FEED: "Dropped" };
+    $("snapChanges").innerHTML = list.map((x) => {
+      let transition;
+      if (x.change_type === "STATUS_CHANGE") transition = `${pill(x.old_status, "old")}<span class="to-arrow" aria-label="changed to">→</span>${pill(x.new_status)}`;
+      else if (x.change_type === "NEW") transition = `<span class="sec-sub">Entered at</span> ${pill(x.new_status)}`;
+      else transition = `<span class="sec-sub">Last seen as</span> ${pill(x.old_status)}`;
+      return `<article class="card ${x.change_type}">
+        <div class="card-top">
+          <div>
+            <div class="meta">
+              <span class="num">${esc(x.number)}</span>
+              ${x.chamber ? `<span class="sep">·</span><span>${esc(x.chamber)}</span>` : ""}
+              ${x.topic ? `<span class="sep">·</span><span class="tag">${esc(x.topic)}</span>` : ""}
+            </div>
+            <h3>${esc(x.title)}</h3>
+            ${x.sponsor ? `<div class="sponsor">Sponsored by ${esc(x.sponsor)}</div>` : ""}
+          </div>
+          <span class="kind ${x.change_type}">${kindText[x.change_type]}</span>
+        </div>
+        <div class="transition">${transition}</div>
+        ${x.change_type !== "REMOVED_FROM_FEED" ? track(x.old_status, x.new_status) : ""}
+        <div class="action"><span>${esc(x.latest_action)}</span><span class="date">${esc(fmtDate(x.latest_action_date))}</span></div>
+      </article>`;
+    }).join("");
+  }
+
+  function renderSnapTable() {
+    const changed = new Set(S.report.changes.filter((c) => c.change_type !== "REMOVED_FROM_FEED").map((c) => c.bill_id));
+    const q = S.query.trim().toLowerCase();
+    let rows = S.report.bills.filter((b) =>
+      !q || [b.number, b.title, b.sponsor, b.topic, b.status, b.latest_action].some((v) => (v || "").toLowerCase().includes(q)));
+    const { key, dir } = S.sort;
+    rows = rows.slice().sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? ""), undefined, { numeric: true }) * dir);
+    document.querySelectorAll("th[data-key]").forEach((th) => {
+      if (th.dataset.key === key) th.setAttribute("aria-sort", dir === 1 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+    $("billsSub").textContent = `${rows.length} of ${S.report.bills.length} bills in the later snapshot · highlighted rows changed`;
+    $("billRows").innerHTML = rows.length ? rows.map((b) => `
+      <tr class="${changed.has(b.bill_id) ? "changed" : ""}">
+        <td class="num">${esc(b.number)}<div class="sub">${esc(b.chamber || "")}</div></td>
+        <td>${esc(b.title)}<div class="sub">${esc(b.sponsor || "")}</div></td>
+        <td class="hide-sm tag">${esc(b.topic || "")}</td>
+        <td>${pill(b.status)}</td>
+        <td class="date">${esc(fmtDate(b.latest_action_date))}<div class="sub" style="white-space:normal">${esc(b.latest_action || "")}</div></td>
+      </tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:28px">No bills match “${esc(S.query)}”.</td></tr>`;
+  }
+
+  function snapSummary() {
+    const rep = S.report;
+    const oldName = S.uploaded ? S.uploaded.old.name : S.old;
+    const newName = S.uploaded ? S.uploaded.new.name : S.new;
+    const lines = [`Legislation changes${S.topic ? ` (${S.topic})` : ""}: ${snapLabel(oldName)} → ${snapLabel(newName)}`, ""];
+    if (!rep.changes.length) lines.push("No changes detected between snapshots.");
+    for (const c of rep.changes) {
+      if (c.change_type === "STATUS_CHANGE") lines.push(`• ${c.number} — ${c.title}: ${c.old_status} → ${c.new_status} (${c.latest_action_date})`);
+      else if (c.change_type === "NEW") lines.push(`• NEW: ${c.number} — ${c.title}: ${c.new_status} (${c.latest_action_date})`);
+      else lines.push(`• DROPPED: ${c.number} — ${c.title} (last seen: ${c.old_status})`);
+      lines.push(`  Latest action: ${c.latest_action}`);
+    }
+    return lines.join("\n");
+  }
+
+  async function snapCsv() {
+    let r;
+    if (S.uploaded) {
+      r = await fetch("/api/export.csv", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ old: S.uploaded.old.data, new: S.uploaded.new.data, topic: S.topic }),
+      });
+    } else {
+      const q = new URLSearchParams({ old: S.old, new: S.new });
+      if (S.topic) q.set("topic", S.topic);
+      r = await fetch("/api/export.csv?" + q);
+    }
+    if (!r.ok) throw new Error((await r.json()).error);
+    return r.text();
+  }
+
+  async function handleFiles(files) {
+    if (files.length !== 2) { showError("Select exactly two snapshot JSON files (earlier and later)."); return; }
+    try {
+      const parsed = await Promise.all([...files].map(async (f) => ({ name: f.name, data: JSON.parse(await f.text()) })));
+      parsed.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      S.uploaded = { old: parsed[0], new: parsed[1] };
+      S.topic = null; S.kind = null;
+      $("oldSel").disabled = $("newSel").disabled = true;
+      renderUploadNote();
+      await refreshSnap();
+    } catch (err) {
+      showError("Couldn't read those files: " + err.message);
+    }
+  }
+  function renderUploadNote() {
+    $("uploadNote").hidden = !S.uploaded;
+    if (!S.uploaded) return;
+    $("uploadNote").innerHTML = `Comparing your files: <b>${esc(S.uploaded.old.name)}</b> → <b>${esc(S.uploaded.new.name)}</b>
+      <button class="linkish" type="button" id="swapUp">swap order</button>
+      <button class="linkish" type="button" id="clearUp">back to sample data</button>`;
+  }
+
+  $("oldSel").addEventListener("change", (e) => { S.old = e.target.value; refreshSnap(); });
+  $("newSel").addEventListener("change", (e) => { S.new = e.target.value; refreshSnap(); });
+  $("uploadBtn").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
+  $("snapSearch").addEventListener("input", (e) => { S.query = e.target.value; renderSnapTable(); });
+  document.addEventListener("dragover", (e) => { if (mode === "snap") e.preventDefault(); });
+  document.addEventListener("drop", (e) => { if (mode !== "snap") return; e.preventDefault(); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
+
+  // ======================================================== settings
+  function renderKeyStatus() {
+    const set = (el, on, offText) => { el.className = "key-status " + (on ? "on" : "off"); el.textContent = on ? "Saved" : offText; };
+    set($("ckStatus"), meta.congress_key_set, "Using demo key");
+    set($("okStatus"), meta.openstates_key_set, "Not set");
+  }
+  function openSettings() {
+    renderKeyStatus();
+    $("ckInput").value = ""; $("okInput").value = "";
+    $("ckMsg").textContent = ""; $("okMsg").textContent = "";
+    $("ckInput").placeholder = meta.congress_key_set ? "•••••••• saved — paste a new key to replace" : "Paste your Congress.gov API key";
+    $("okInput").placeholder = meta.openstates_key_set ? "•••••••• saved — paste a new key to replace" : "Paste your OpenStates API key";
+    $("settingsDlg").showModal();
+  }
+  $("settingsBtn").addEventListener("click", openSettings);
+  $("settingsClose").addEventListener("click", () => $("settingsDlg").close());
+  $("settingsSave").addEventListener("click", async () => {
+    const body = {};
+    if ($("ckInput").value.trim()) body.congress_key = $("ckInput").value.trim();
+    if ($("okInput").value.trim()) body.openstates_key = $("okInput").value.trim();
+    if (!Object.keys(body).length) { $("settingsDlg").close(); return; }
+    const btn = $("settingsSave");
+    btn.disabled = true; btn.textContent = "Checking…";
+    try {
+      const r = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Save failed");
+      Object.assign(meta, { congress_key_set: data.congress_key_set, openstates_key_set: data.openstates_key_set });
+      renderKeyStatus();
+      for (const [field, msgEl, inp] of [["congress_key", "ckMsg", "ckInput"], ["openstates_key", "okMsg", "okInput"]]) {
+        const res = data.results[field];
+        if (!res) continue;
+        $(msgEl).textContent = res.ok ? "✓ Saved — " + res.message : res.message;
+        $(msgEl).className = "key-msg " + (res.ok ? "good" : "bad");
+        if (res.ok) $(inp).value = "";
+      }
+      if (Object.values(data.results).every((x) => x.ok)) {
+        setTimeout(() => $("settingsDlg").close(), 700);
+        toast("Keys saved");
+        if (mode === "live") loadLive();
+      }
+    } catch (err) {
+      $("okMsg").textContent = err.message; $("okMsg").className = "key-msg bad";
+    } finally {
+      btn.disabled = false; btn.textContent = "Save keys";
+    }
+  });
+
+  // ======================================================== global events
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("[data-open-settings]")) { openSettings(); return; }
+
+    // live
+    const rc = t.closest("[data-range]");
+    if (rc) { L.range = rc.dataset.range; if (L.range === "custom") { const w = windowDates(); L.from = w.start; L.to = w.end; } loadLive(); return; }
+    const lt = t.closest("[data-ltopic]");
+    if (lt) { L.topic = lt.dataset.ltopic || null; L.shown = 30; persist(); renderLive(); return; }
+    const lk = t.closest("[data-lkind]");
+    if (lk) { const k = lk.dataset.lkind || null; L.kind = L.kind === k ? null : k; L.shown = 30; renderLive(); return; }
+    const hb = t.closest("[data-hist]");
+    if (hb) { toggleHistory(hb.dataset.hist); return; }
+
+    // snapshots
+    const st = t.closest("[data-stopic]");
+    if (st) { S.topic = st.dataset.stopic || null; refreshSnap(); return; }
+    const sk = t.closest("[data-skind]");
+    if (sk) { const k = sk.dataset.skind || null; S.kind = S.kind === k ? null : k; renderSnap(); return; }
+    const th = t.closest("th[data-key]");
+    if (th) {
+      const k = th.dataset.key;
+      S.sort = S.sort.key === k ? { key: k, dir: -S.sort.dir } : { key: k, dir: k === "latest_action_date" ? -1 : 1 };
+      renderSnapTable(); return;
+    }
+    if (t.id === "swapUp") { S.uploaded = { old: S.uploaded.new, new: S.uploaded.old }; renderUploadNote(); refreshSnap(); return; }
+    if (t.id === "clearUp") {
+      S.uploaded = null; S.topic = null; S.kind = null;
+      $("oldSel").disabled = $("newSel").disabled = false;
+      renderUploadNote(); refreshSnap();
+    }
+  });
+
+  $("csvBtn").addEventListener("click", async () => {
+    try {
+      if (mode === "live") {
+        if (!L.data) return;
+        const slug = (L.level === "federal" ? "federal" : L.state.toLowerCase()) + (L.topic ? "_" + L.topic.replace(/\W+/g, "-") : "");
+        download(`legislation_${slug}_${L.data.window.start}_to_${L.data.window.end}.csv`, liveCsv());
+      } else {
+        if (!S.report) return;
+        download(`legislation_report${S.topic ? "_" + S.topic.replace(/\s+/g, "-") : ""}.csv`, await snapCsv());
+      }
+      toast("CSV downloaded");
+    } catch (err) {
+      showError("Export failed: " + err.message);
+    }
+  });
+  $("copyBtn").addEventListener("click", async () => {
+    const text = mode === "live" ? (L.data ? liveSummary() : "") : (S.report ? snapSummary() : "");
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); toast("Summary copied"); }
+    catch { showError("Clipboard not available in this browser."); }
+  });
+
+  function setMode(m) {
+    mode = m;
+    store.set("mode", m);
+    $("tabLive").setAttribute("aria-selected", m === "live");
+    $("tabSnap").setAttribute("aria-selected", m === "snap");
+    $("livePane").hidden = m !== "live";
+    $("snapPane").hidden = m !== "snap";
+    showError("");
+    if (m === "live") {
+      if (L.data) { const w = L.data.window; $("headline").textContent = `${placeName()} legislation`;
+        $("period").innerHTML = `Activity from <b>${esc(fmtDate(w.start))}</b> to <b>${esc(fmtDate(w.end))}</b>`; }
+      else loadLive();
+    } else if (!S.loaded) {
+      S.loaded = true;
+      loadSnapshots().then(refreshSnap).catch((err) => showError("Couldn't load snapshots: " + err.message));
+    } else if (S.report) renderSnap();
+  }
+  $("tabLive").addEventListener("click", () => setMode("live"));
+  $("tabSnap").addEventListener("click", () => setMode("snap"));
+
+  // ======================================================== boot
+  fetch("/api/meta").then((r) => r.json()).then((m) => {
+    meta = m;
+    $("stateSel").innerHTML = Object.entries(m.states).sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([abbr, name]) => `<option value="${abbr}">${esc(name)}</option>`).join("");
+    if (!m.states[L.state]) L.state = "NJ";
+    renderLiveControls();
+    setMode(mode);
+  }).catch((err) => showError("Couldn't reach the tracker server: " + err.message));
+})();
+</script>
+</body>
+</html>
