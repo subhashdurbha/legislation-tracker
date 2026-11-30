@@ -1,6 +1,8 @@
 # Legislation Tracker
 
-A command-line tool that compares two snapshots of bill data and reports what changed — new bills, status changes (e.g. "In Committee" → "Passed Senate"), and bills that dropped off the feed. Built to make it easier to monitor legislation on a specific topic without manually re-checking a legislature's website.
+Track what's moving in Congress and all 50 state legislatures: what became law, what advanced, and what was newly introduced in any timeframe, filtered by topic. Includes a local web dashboard with live data and a command-line tool that compares two snapshots of bill data. Built to make it easier to monitor legislation on a specific topic without manually re-checking a legislature's website.
+
+![Dashboard showing federal bills that became law in the last 30 days](docs/screenshot-became-law.png)
 
 ## Why I built this
 
@@ -39,6 +41,19 @@ A local web UI (standard library only, no extra installs) with two modes:
 
 **Compare snapshots**: the original snapshot diff, for the files in `sample_data/` or two of your own.
 
+Every view has a shareable URL, for example `?level=state&state=NJ&range=90d&topic=housing&view=advanced`.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshot-live.png" alt="Live view: all federal bill activity in the last 30 days, with topic counts"></td>
+    <td><img src="docs/screenshot-snapshots.png" alt="Snapshot comparison showing status changes between two dates"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>All activity, filterable by topic and keyword</sub></td>
+    <td align="center"><sub>Compare two snapshots</sub></td>
+  </tr>
+</table>
+
 ### API keys (free)
 
 | Source | Needed for | Without a key |
@@ -68,6 +83,7 @@ legislation-tracker/
 ├── live.py                 # Congress.gov + OpenStates fetching and status logic
 ├── static/
 │   └── index.html          # dashboard UI
+├── docs/                   # README screenshots
 ├── sample_data/
 │   ├── bills_snapshot_2026-07-01.json
 │   └── bills_snapshot_2026-08-01.json

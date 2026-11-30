@@ -547,11 +547,19 @@
   };
 
   let meta = { states: {}, topics: [], congress_key_set: false, openstates_key_set: false };
-  let mode = store.get("mode") === "snap" ? "snap" : "live";
+  // URL parameters (shareable links) take priority over remembered settings.
+  const params = new URLSearchParams(location.search);
+  let mode = params.get("tab") === "snapshots" ? "snap" : params.get("tab") === "live" ? "live"
+    : store.get("mode") === "snap" ? "snap" : "live";
+  const VIEWS = { law: "LAW", advanced: "STATUS_CHANGE", new: "NEW" };
 
   // ======================================================== LIVE MODE
   const RANGES = [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["ytd", "Year to date"], ["custom", "Custom"]];
-  const saved = store.get("live") || {};
+  const fromUrl = {};
+  for (const k of ["level", "state", "range", "from", "to", "topic"]) if (params.get(k)) fromUrl[k] = params.get(k);
+  if (fromUrl.state) fromUrl.state = fromUrl.state.toUpperCase();
+  if (fromUrl.from || fromUrl.to) fromUrl.range = fromUrl.range || "custom";
+  const saved = { ...(store.get("live") || {}), ...fromUrl };
   const L = {
     level: saved.level === "state" ? "state" : "federal",
     state: saved.state || "NJ",
@@ -559,14 +567,30 @@
     from: saved.from || null, to: saved.to || null,
     topic: saved.topic || null,
     hideRes: saved.hideRes !== false,
-    keyword: "",
-    kind: null,
+    keyword: (params.get("q") || "").trim(),
+    kind: VIEWS[params.get("view")] || null,
     data: null,
     shown: 30,
     req: 0,
     history: {},   // bill id -> {loading, data, error, open}
   };
-  const persist = () => store.set("live", { level: L.level, state: L.state, range: L.range, from: L.from, to: L.to, topic: L.topic, hideRes: L.hideRes });
+  const persist = () => { store.set("live", { level: L.level, state: L.state, range: L.range, from: L.from, to: L.to, topic: L.topic, hideRes: L.hideRes }); syncUrl(); };
+
+  function syncUrl() {
+    const q = new URLSearchParams();
+    if (mode === "snap") q.set("tab", "snapshots");
+    else {
+      q.set("level", L.level);
+      if (L.level === "state") q.set("state", L.state);
+      q.set("range", L.range);
+      if (L.range === "custom") { const w = windowDates(); q.set("from", w.start); q.set("to", w.end); }
+      if (L.topic) q.set("topic", L.topic);
+      const view = Object.keys(VIEWS).find((k) => VIEWS[k] === L.kind);
+      if (view) q.set("view", view);
+      if (L.keyword) q.set("q", L.keyword);
+    }
+    try { history.replaceState(null, "", "?" + q.toString()); } catch {}
+  }
 
   function windowDates() {
     const today = new Date();
@@ -658,6 +682,7 @@
   function renderLive() {
     const d = L.data;
     if (!d) return;
+    syncUrl();
     const notes = [...d.notes];
     $("liveNotes").innerHTML = notes.map((n) => `<div class="banner info"><span>${esc(n)}</span>${
       d.using_demo_key && n.includes("demo key") ? `<button class="btn" type="button" data-open-settings>Add key</button>` : ""}</div>`).join("");
@@ -1124,6 +1149,7 @@
   function setMode(m) {
     mode = m;
     store.set("mode", m);
+    syncUrl();
     $("tabLive").setAttribute("aria-selected", m === "live");
     $("tabSnap").setAttribute("aria-selected", m === "snap");
     $("livePane").hidden = m !== "live";
@@ -1147,6 +1173,8 @@
     $("stateSel").innerHTML = Object.entries(m.states).sort((a, b) => a[1].localeCompare(b[1]))
       .map(([abbr, name]) => `<option value="${abbr}">${esc(name)}</option>`).join("");
     if (!m.states[L.state]) L.state = "NJ";
+    if (!m.topics.includes(L.topic)) L.topic = null;
+    $("kw").value = L.keyword;
     renderLiveControls();
     setMode(mode);
   }).catch((err) => showError("Couldn't reach the tracker server: " + err.message));
